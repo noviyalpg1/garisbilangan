@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi Garis Bilangan Matematika</title>
+    <style>
+        /* --- RESET & DASAR --- */
+        :root {
+            --primary: #4F46E5;
+            --secondary: #10B981;
+            --danger: #EF4444;
+            --bg-sky: #E0F2FE;
+            --bg-ground: #86EFAC;
+            --text-dark: #1F2937;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-sky);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        /* --- UI CONTAINER --- */
+        .app-container {
+            width: 100%;
+            max-width: 800px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            transition: max-width 0.3s ease;
+        }
+
+        body.is-fullscreen .app-container {
+            max-width: 1000px;
+            height: 100vh;
+            justify-content: center;
+        }
+
+        header {
+            text-align: center;
+            background: white;
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        header p {
+            font-size: 0.9rem;
+            color: #6B7280;
+        }
+
+        /* --- KONTROL INPUT --- */
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        input[type="number"] {
+            width: 70px;
+            padding: 10px;
+            font-size: 1.2rem;
+            border: 2px solid #D1D5DB;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        select {
+            padding: 10px;
+            font-size: 1.2rem;
+            border: 2px solid #D1D5DB;
+            border-radius: 8px;
+            background: #F3F4F6;
+            font-weight: bold;
+        }
+
+        button, .file-upload-btn {
+            padding: 10px 20px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            justify-content: center;
+            color: white;
+        }
+
+        button:active, .file-upload-btn:active {
+            transform: scale(0.95);
+        }
+
+        #btn-start {
+            background-color: var(--primary);
+            flex-grow: 1;
+            min-width: 120px;
+        }
+
+        #btn-reset {
+            background-color: #9CA3AF;
+        }
+        
+        #btn-fullscreen {
+            background-color: #8B5CF6;
+        }
+
+        /* Tombol Audio */
+        #btn-sound {
+            background-color: #EC4899; /* Pink */
+            width: 45px;
+            padding: 10px;
+        }
+
+        /* Tombol Upload Khusus */
+        .file-upload-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+
+        .file-upload-btn {
+            background-color: #F59E0B; /* Orange */
+        }
+
+        .file-upload-wrapper input[type=file] {
+            font-size: 100px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* --- AREA SIMULASI (SCENE) --- */
+        .scene {
+            position: relative;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            overflow: hidden; 
+            height: 320px; 
+            border: 4px solid white;
+            transition: height 0.3s ease;
+        }
+
+        body.is-fullscreen .scene {
+            height: 45vh; 
+            min-height: 350px;
+        }
+
+        /* BACKGROUND */
+        .sky {
+            height: 60%;
+            background: linear-gradient(to bottom, #BAE6FD, #E0F2FE);
+            position: relative;
+            z-index: 1;
+        }
+        
+        .ground {
+            height: 40%;
+            background: #86EFAC;
+            border-top: 4px solid #4ADE80;
+            position: relative;
+            z-index: 1;
+        }
+
+        .cloud {
+            position: absolute;
+            background: white;
+            border-radius: 50px;
+            opacity: 0.8;
+            animation: floatCloud 20s linear infinite;
+        }
+        .cloud:nth-child(1) { width: 100px; height: 40px; top: 20px; left: 10%; animation-duration: 25s; }
+        .cloud:nth-child(2) { width: 80px; height: 30px; top: 50px; left: 60%; animation-duration: 35s; }
+
+        @keyframes floatCloud {
+            from { transform: translateX(-100%); }
+            to { transform: translateX(800px); }
+        }
+
+        /* --- GARIS BILANGAN --- */
+        .number-line-container {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 200px; 
+            overflow-x: auto; 
+            overflow-y: hidden; 
+            display: flex;
+            align-items: flex-end;
+            scrollbar-width: none; 
+            -ms-overflow-style: none;
+            z-index: 10; 
+        }
+        .number-line-container::-webkit-scrollbar { 
+            display: none; 
+        }
+
+        .number-line {
+            display: flex;
+            padding: 0 50vw; 
+            position: relative;
+            align-items: flex-end;
+            height: 100%; 
+        }
+
+        .number-line::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 40px; 
+            height: 4px;
+            background-color: #374151;
+            z-index: 1;
+        }
+
+        .tick {
+            position: relative;
+            width: 60px;
+            height: 65px; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end; 
+            flex-shrink: 0;
+            z-index: 2;
+        }
+
+        .tick::before {
+            content: '';
+            width: 2px;
+            height: 15px;
+            background-color: #374151;
+            margin-bottom: 8px; 
+        }
+
+        .tick.zero::before {
+            width: 4px;
+            height: 25px;
+            background-color: var(--danger);
+        }
+
+        .tick span {
+            font-weight: bold;
+            color: #374151;
+            font-size: 1rem; 
+            line-height: 1;
+            display: block;
+            margin-bottom: 10px; 
+        }
+        
+        .tick.zero span {
+            color: var(--danger);
+            font-size: 1.2rem;
+        }
+
+        /* --- KARAKTER (ALI) --- */
+        #character {
+            position: absolute; 
+            bottom: 58px; 
+            width: 70px; 
+            height: 110px;
+            transform: translateX(-50%); 
+            /* Perubahan: Durasi animasi diperlambat menjadi 2.5s */
+            transition: left 2.5s ease-in-out, transform 0.3s ease;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        #character svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 4px 2px rgba(0,0,0,0.2));
+            overflow: visible; 
+        }
+
+        .walking {
+            animation: bounce 0.3s infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { margin-bottom: 0; }
+            to { margin-bottom: 10px; }
+        }
+
+        .face-right { transform: translateX(-50%) scaleX(1) !important; }
+        .face-left { transform: translateX(-50%) scaleX(-1) !important; }
+
+        /* --- NARASI & HASIL --- */
+        .narrative-box {
+            background: #FFFBEB;
+            border-left: 5px solid #F59E0B;
+            padding: 15px;
+            border-radius: 8px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            font-size: 1rem;
+            line-height: 1.5;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .highlight {
+            font-weight: bold;
+            color: var(--primary);
+            margin: 0 4px;
+        }
+
+        .result-box {
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--text-dark);
+            margin-top: 10px;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+        
+        .result-box.show {
+            opacity: 1;
+        }
+
+        @media (max-width: 600px) {
+            .tick { width: 50px; }
+            #character { width: 60px; height: 95px; bottom: 58px; }
+            .controls { gap: 8px; }
+            button, .file-upload-btn { width: 100%; max-width: none; }
+            #btn-sound { width: 100%; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <h1>🔢 Petualangan Garis Bilangan</h1>
+            <p>Belajar Penjumlahan & Pengurangan Bilangan Bulat bersama Ali</p>
+        </header>
+
+        <div class="controls">
+            <!-- Tombol Upload Foto -->
+            <div class="file-upload-wrapper">
+                <button class="file-upload-btn">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                    Ganti Wajah
+                </button>
+                <input type="file" id="face-upload" accept="image/*" onchange="loadUserFace(event)" />
+            </div>
+
+            <button id="btn-reset" onclick="resetSimulation()">Ulangi</button>
+            <button id="btn-fullscreen" onclick="toggleFullscreen()">Layar Penuh</button>
+            <button id="btn-sound" onclick="toggleSound()">
+                <span id="icon-sound-on">🔊</span>
+                <span id="icon-sound-off" style="display:none;">🔇</span>
+            </button>
+            
+            <!-- Baris Baru untuk Input -->
+            <div style="width: 100%; height: 1px; background: #E5E7EB; margin: 5px 0;"></div>
+
+            <div class="input-group">
+                <input type="number" id="num1" value="2" min="-10" max="10" placeholder="A">
+            </div>
+            <div class="input-group">
+                <select id="operator">
+                    <option value="add">➕ (Tambah)</option>
+                    <option value="subtract">➖ (Kurang)</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <input type="number" id="num2" value="-3" min="-10" max="10" placeholder="B">
+            </div>
+            <button id="btn-start" onclick="startSimulation()">Mulai Jalan!</button>
+        </div>
+
+        <div class="narrative-box" id="narrative">
+            👋 Halo! Saya Ali. Klik "Ganti Wajah" untuk menggunakan foto Anda sendiri!
+        </div>
+
+        <!-- Layar Simulasi -->
+        <div class="scene" id="scene">
+            <div class="sky">
+                <div class="cloud"></div>
+                <div class="cloud"></div>
+            </div>
+            <div class="ground"></div>
+            
+            <div class="number-line-container" id="line-container">
+                <div class="number-line" id="number-line">
+                    
+                    <!-- Karakter Ali -->
+                    <div id="character" class="face-right">
+                        <svg viewBox="0 0 200 320" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <!-- Clip Path untuk Foto User -->
+                                <clipPath id="faceClip">
+                                    <circle cx="100" cy="60" r="45" />
+                                </clipPath>
+                            </defs>
+
+                            <!-- Bayangan -->
+                            <ellipse cx="100" cy="310" rx="60" ry="10" fill="#000" opacity="0.15"/>
+                            <!-- Kaki Belakang -->
+                            <path d="M110 200 L110 280 L130 280 L130 200 Z" fill="#1F2937"/>
+                            <path d="M105 280 L145 280 L145 295 Q145 305 135 305 L105 305 Z" fill="#EF4444"/>
+                            <path d="M105 300 L145 300" stroke="white" stroke-width="3" opacity="0.5"/>
+                            <!-- Kaki Depan -->
+                            <path d="M70 200 L70 280 L90 280 L90 200 Z" fill="#1F2937"/>
+                            <path d="M65 280 L105 280 L105 295 Q105 305 95 305 L65 305 Z" fill="#EF4444"/>
+                            <path d="M65 300 L105 300" stroke="white" stroke-width="3" opacity="0.5"/>
+                            <!-- Tali Tas -->
+                            <path d="M60 110 Q40 130 40 160" stroke="#B45309" stroke-width="8" fill="none"/>
+                            <!-- Badan -->
+                            <rect x="50" y="100" width="100" height="110" rx="15" fill="#3B82F6"/>
+                            <path d="M80 100 L100 130 L120 100" fill="white" opacity="0.9"/>
+                            <rect x="40" y="110" width="25" height="80" rx="12" fill="#FDBA74" transform="rotate(5 40 110)"/>
+                            <rect x="40" y="110" width="25" height="35" rx="12" fill="#2563EB" transform="rotate(5 40 110)"/>
+                            
+                            <!-- KEPALA -->
+                            <g transform="translate(0, -10)">
+                                <!-- Leher -->
+                                <rect x="85" y="90" width="30" height="20" fill="#FDBA74"/>
+                                
+                                <!-- WAJAH DEFAULT (Vektor) -->
+                                <g id="default-face">
+                                    <circle cx="100" cy="60" r="45" fill="#FDBA74"/>
+                                    <circle cx="100" cy="55" r="48" fill="#4B2C20" clip-path="url(#faceClip)"/> <!-- Rambut Belakang -->
+                                    <ellipse cx="85" cy="65" rx="5" ry="7" fill="#1F2937"/>
+                                    <ellipse cx="115" cy="65" rx="5" ry="7" fill="#1F2937"/>
+                                    <circle cx="87" cy="63" r="2" fill="white"/>
+                                    <circle cx="117" cy="63" r="2" fill="white"/>
+                                    <path d="M90 80 Q100 88 110 80" stroke="#4B2C20" stroke-width="3" fill="none" stroke-linecap="round"/>
+                                    <path d="M55 50 Q70 20 100 30 Q130 20 145 50 Q130 10 70 10 Z" fill="#4B2C20"/>
+                                </g>
+
+                                <!-- WAJAH USER (Foto Upload) -->
+                                <image id="user-face" 
+                                       x="55" y="15" 
+                                       width="90" height="90" 
+                                       preserveAspectRatio="xMidYMid slice" 
+                                       clip-path="url(#faceClip)" 
+                                       style="display:none;" />
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="result-box" id="result-box">
+            Hasil: <span id="final-result">0</span>
+        </div>
+    </div>
+
+    <script>
+        // --- SOUND SYSTEM (Web Audio API) ---
+        const SoundSys = {
+            ctx: null,
+            enabled: true,
+            
+            init: function() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+
+            playTone: function(freq, type, duration, vol = 0.1) {
+                if (!this.enabled || !this.ctx) return;
+                
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+                
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            },
+
+            click: function() {
+                this.init();
+                this.playTone(600, 'sine', 0.1, 0.05);
+            },
+
+            upload: function() {
+                this.init();
+                this.playTone(800, 'sine', 0.1, 0.1);
+                setTimeout(() => this.playTone(1200, 'sine', 0.2, 0.1), 100);
+            },
+
+            stepInterval: null,
+            startWalking: function() {
+                this.init();
+                if (this.stepInterval) clearInterval(this.stepInterval);
+                
+                this.playTone(150, 'triangle', 0.1, 0.1); 
+                
+                // Interval disesuaikan sedikit agar ritme langkah tetap terdengar natural meski lambat
+                this.stepInterval = setInterval(() => {
+                    this.playTone(150, 'triangle', 0.1, 0.1);
+                }, 350); 
+            },
+
+            stopWalking: function() {
+                if (this.stepInterval) {
+                    clearInterval(this.stepInterval);
+                    this.stepInterval = null;
+                }
+            },
+
+            start: function() {
+                this.init();
+                this.playTone(400, 'square', 0.1, 0.05);
+                setTimeout(() => this.playTone(600, 'square', 0.2, 0.05), 100);
+            },
+
+            win: function() {
+                this.init();
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, i) => {
+                    setTimeout(() => this.playTone(freq, 'sine', 0.4, 0.2), i * 150);
+                });
+            }
+        };
+
+        // --- UI LOGIC ---
+
+        function toggleSound() {
+            SoundSys.enabled = !SoundSys.enabled;
+            const onIcon = document.getElementById('icon-sound-on');
+            const offIcon = document.getElementById('icon-sound-off');
+            
+            if(SoundSys.enabled) {
+                onIcon.style.display = 'inline';
+                offIcon.style.display = 'none';
+                SoundSys.click(); 
+            } else {
+                onIcon.style.display = 'none';
+                offIcon.style.display = 'inline';
+            }
+        }
+
+        const RANGE = 20;
+        
+        const character = document.getElementById('character');
+        const numberLine = document.getElementById('number-line');
+        const narrative = document.getElementById('narrative');
+        const lineContainer = document.getElementById('line-container');
+        const btnStart = document.getElementById('btn-start');
+        const resultBox = document.getElementById('result-box');
+        const btnFullscreen = document.getElementById('btn-fullscreen');
+        
+        const defaultFace = document.getElementById('default-face');
+        const userFace = document.getElementById('user-face');
+        
+        let currentPos = 0;
+        let isFacingRight = true;
+
+        function init() {
+            generateNumberLine();
+            setTimeout(() => {
+                moveCharacterTo(0, false);
+                centerCamera(0, false);
+            }, 100);
+            
+            window.addEventListener('resize', () => {
+                moveCharacterTo(currentPos, false);
+                centerCamera(currentPos, false);
+            });
+            document.addEventListener("fullscreenchange", updateFullscreenButton);
+            
+            document.querySelectorAll('button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                   if(btn.id !== 'btn-sound') SoundSys.click();
+                });
+            });
+        }
+
+        function loadUserFace(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    userFace.setAttribute('href', e.target.result);
+                    userFace.style.display = 'block';
+                    defaultFace.style.display = 'none';
+                    narrative.innerHTML = "Wajah berhasil diganti! Siap berpetualang?";
+                    SoundSys.upload(); 
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => alert(`Error: ${err.message}`));
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+            }
+        }
+
+        function updateFullscreenButton() {
+            if (document.fullscreenElement) {
+                document.body.classList.add('is-fullscreen');
+                btnFullscreen.innerHTML = "Keluar";
+            } else {
+                document.body.classList.remove('is-fullscreen');
+                btnFullscreen.innerHTML = "Layar Penuh";
+            }
+            setTimeout(() => centerCamera(currentPos, false), 400);
+        }
+
+        function generateNumberLine() {
+            const oldTicks = numberLine.querySelectorAll('.tick');
+            oldTicks.forEach(t => t.remove());
+
+            for (let i = -RANGE; i <= RANGE; i++) {
+                const tick = document.createElement('div');
+                tick.className = `tick ${i === 0 ? 'zero' : ''}`;
+                tick.dataset.value = i; 
+                
+                const span = document.createElement('span');
+                span.innerText = i;
+                
+                tick.appendChild(span);
+                numberLine.appendChild(tick);
+            }
+        }
+
+        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        function moveCharacterTo(numberVal, animate = true) {
+            const ticks = document.querySelectorAll('.tick');
+            const index = numberVal + RANGE;
+            const targetTick = ticks[index];
+
+            if (targetTick) {
+                const targetLeft = targetTick.offsetLeft + (targetTick.offsetWidth / 2);
+                
+                if (animate) {
+                    SoundSys.startWalking();
+                    // Stop sound after 2.5s (sesuai durasi transisi CSS)
+                    setTimeout(() => SoundSys.stopWalking(), 2500);
+                }
+
+                // Perubahan: Durasi transisi menjadi 2.5s
+                character.style.transition = animate ? 'left 2.5s ease-in-out' : 'none';
+                character.style.left = `${targetLeft}px`;
+                currentPos = numberVal;
+            }
+        }
+
+        function centerCamera(numberVal, animate = true) {
+            const ticks = document.querySelectorAll('.tick');
+            const index = numberVal + RANGE;
+            const targetTick = ticks[index];
+
+            if (targetTick) {
+                const containerWidth = lineContainer.offsetWidth;
+                const tickLeft = targetTick.offsetLeft;
+                const tickWidth = targetTick.offsetWidth;
+                const scrollPos = tickLeft - (containerWidth / 2) + (tickWidth / 2);
+                
+                lineContainer.scrollTo({
+                    left: scrollPos,
+                    behavior: animate ? 'smooth' : 'auto'
+                });
+            }
+        }
+
+        function face(direction) {
+            isFacingRight = direction === 'right';
+            if (isFacingRight) {
+                character.classList.remove('face-left');
+                character.classList.add('face-right');
+            } else {
+                character.classList.remove('face-right');
+                character.classList.add('face-left');
+            }
+        }
+
+        function resetSimulation() {
+            SoundSys.click();
+            currentPos = 0;
+            face('right');
+            moveCharacterTo(0, true);
+            centerCamera(0, true);
+            narrative.innerHTML = "Siap untuk soal berikutnya! Masukkan angka baru.";
+            narrative.style.backgroundColor = "#FFFBEB";
+            narrative.style.borderColor = "#F59E0B";
+            btnStart.disabled = false;
+            resultBox.classList.remove('show');
+            character.classList.remove('walking');
+        }
+
+        async function startSimulation() {
+            const n1 = parseInt(document.getElementById('num1').value);
+            const op = document.getElementById('operator').value;
+            const n2 = parseInt(document.getElementById('num2').value);
+
+            if (isNaN(n1) || isNaN(n2)) {
+                alert("Mohon masukkan kedua angka.");
+                return;
+            }
+
+            SoundSys.start();
+
+            btnStart.disabled = true;
+            resultBox.classList.remove('show');
+
+            currentPos = 0;
+            moveCharacterTo(0, false);
+            centerCamera(0, false);
+            await sleep(100);
+            face('right');
+            
+            narrative.innerHTML = `Mulai dari <span class="highlight">0</span>. Ali berjalan ke angka <span class="highlight">${n1}</span>.`;
+            character.classList.add('walking');
+            if (n1 < 0) face('left');
+            else face('right');
+
+            moveCharacterTo(n1, true);
+            centerCamera(n1, true);
+            // Perubahan: Tunggu 3 detik (2.5s jalan + 0.5s buffer)
+            await sleep(3000);
+            character.classList.remove('walking');
+
+            let colorOp = "";
+            if (op === 'add') {
+                narrative.innerHTML = `Operasi <span class="highlight">Penjumlahan (+)</span>. Ali menghadap ke arah positif (Kanan).`;
+                face('right');
+                colorOp = "#10B981";
+            } else {
+                narrative.innerHTML = `Operasi <span class="highlight">Pengurangan (-)</span>. Ali berbalik menghadap arah negatif (Kiri).`;
+                face('left');
+                colorOp = "#EF4444";
+            }
+            SoundSys.click();
+
+            narrative.style.borderLeftColor = colorOp;
+            await sleep(1500);
+
+            let moveText = "";
+            let steps = Math.abs(n2);
+            let finalPos = (op === 'add') ? n1 + n2 : n1 - n2;
+
+            if (n2 >= 0) {
+                moveText = `Angka kedua adalah <span class="highlight">positif ${n2}</span>. Ali <b>maju</b> ${steps} langkah.`;
+            } else {
+                moveText = `Angka kedua adalah <span class="highlight">negatif ${n2}</span>. Ali <b>mundur</b> ${steps} langkah.`;
+            }
+            
+            narrative.innerHTML = moveText;
+            character.classList.add('walking');
+
+            moveCharacterTo(finalPos, true);
+            centerCamera(finalPos, true);
+            // Perubahan: Tunggu 3 detik (2.5s jalan + 0.5s buffer)
+            await sleep(3000);
+            character.classList.remove('walking');
+
+            SoundSys.win(); 
+            narrative.innerHTML = `Sampai! Ali sekarang berada di posisi <span class="highlight">${finalPos}</span>.`;
+            document.getElementById('final-result').innerText = `${n1} ${op === 'add' ? '+' : '-'} (${n2}) = ${finalPos}`;
+            resultBox.classList.add('show');
+            btnStart.disabled = false;
+        }
+
+        window.onload = init;
+
+    </script>
+</body>
+</html>
